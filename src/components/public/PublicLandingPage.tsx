@@ -19,14 +19,6 @@ interface Props {
   onClose: () => void;
 }
 
-const MODULE_LABELS: Record<string, string> = {
-  text: "Text",
-  list: "List",
-  tags: "Tags",
-  quote: "Quote",
-  link: "Link",
-};
-
 function formatRole(role?: string | null): string {
   if (!role) return "NFC Profile";
   return role.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -74,10 +66,6 @@ const CSS = `
 .plp-float{position:absolute;padding:9px 14px;border-radius:16px;background:var(--solid);box-shadow:var(--shadow);font-weight:700;font-size:.88rem;animation:bob 5s ease-in-out infinite}
 .plp-float.f1{left:-22px;top:22%}.plp-float.f2{right:-18px;bottom:16%;animation-delay:-2.4s}
 @keyframes bob{50%{transform:translateY(-9px)}}
-.plp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:30px 0 10px}
-.plp-stat{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px;text-align:center;backdrop-filter:blur(10px)}
-.plp-stat b{display:block;font-family:var(--serif);font-size:2.1rem;line-height:1.1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.plp-stat span{color:var(--muted);font-size:.92rem}
 .plp-section{padding:64px 0 20px}
 .plp h2{font-family:var(--serif);font-size:clamp(1.9rem,4.5vw,2.7rem);margin:0 0 6px;letter-spacing:-.02em}
 .plp-sub{color:var(--muted);margin:0 0 30px}
@@ -85,7 +73,6 @@ const CSS = `
 .plp-card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:26px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow);animation:rise .4s ease-out;transition:transform .2s}
 .plp-card:hover{transform:translateY(-4px)}
 .plp-card.wide{grid-column:span 2}
-.plp-card .kind{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--a1);margin-bottom:8px}
 .plp-card h3{font-family:var(--serif);font-size:1.4rem;line-height:1.2;margin:0 0 10px}
 .plp-card p,.plp-card li{color:var(--muted);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .plp-card ul{margin:0;padding-left:20px;display:grid;gap:6px}
@@ -122,7 +109,6 @@ export default function PublicLandingPage({
 
     return (
       <article className={`plp-card${wide ? " wide" : ""}`} key={field.id}>
-        <span className="kind">{MODULE_LABELS[type] || MODULE_LABELS.text}</span>
         {field.title ? <h3>{field.title}</h3> : null}
 
         {type === "list" ? (
@@ -220,21 +206,6 @@ export default function PublicLandingPage({
             </div>
             <span className="plp-float f1">Hello!</span>
             <span className="plp-float f2">Let&apos;s connect</span>
-          </div>
-        </div>
-
-        <div className="plp-stats">
-          <div className="plp-stat">
-            <b>{moduleCount}</b>
-            <span>Modules</span>
-          </div>
-          <div className="plp-stat">
-            <b>∞</b>
-            <span>Ideas shared</span>
-          </div>
-          <div className="plp-stat">
-            <b>1</b>
-            <span>Tap to connect</span>
           </div>
         </div>
 

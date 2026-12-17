@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { CopyOutlined, InfoCircleOutlined, QrcodeOutlined } from "@ant-design/icons";
 import { getPublicBaseUrl } from "@/lib/public-url";
@@ -29,23 +30,34 @@ interface Props {
   children?: React.ReactNode;
 }
 
-const buttonStyle: React.CSSProperties = {
+const smallButtonStyle: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  gap: 6,
-  border: "1px solid rgba(255,255,255,.7)",
-  background: "rgba(255,255,255,.94)",
-  color: "#16345a",
+  gap: 5,
+  minHeight: 30,
+  border: "1px solid rgba(255,255,255,.5)",
+  background: "rgba(8,10,28,.55)",
+  color: "#fff",
   borderRadius: 999,
-  padding: "8px 12px",
+  padding: "5px 10px",
   font: "inherit",
-  fontSize: 13,
+  fontSize: 11,
   fontWeight: 700,
+  lineHeight: 1,
+  letterSpacing: ".2px",
   cursor: "pointer",
-  boxShadow: "0 6px 18px -8px rgba(0,0,0,.55)",
-  backdropFilter: "blur(8px)",
+  boxShadow: "0 4px 14px -8px rgba(0,0,0,.8)",
+  backdropFilter: "blur(6px)",
+  WebkitBackdropFilter: "blur(6px)",
+  touchAction: "manipulation",
+  WebkitTapHighlightColor: "transparent",
 };
+
+function formatRole(name?: string | null): string {
+  if (!name) return "";
+  return name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 export default function PublicProfileActions({
   userId,
@@ -57,6 +69,7 @@ export default function PublicProfileActions({
 }: Props) {
   const [open, setOpen] = useState<"qr" | "about" | null>(null);
   const [copied, setCopied] = useState(false);
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
 
   const profileUrl = useMemo(() => {
     const base = getPublicBaseUrl();
@@ -64,6 +77,68 @@ export default function PublicProfileActions({
     const origin = base || window.location.origin;
     return `${origin}/public/user?userId=${encodeURIComponent(userId)}`;
   }, [userId]);
+
+  /**
+   * Place the buttons just under the role/VIP label of whichever template is
+   * rendered. A portal keeps them inside the template's own scroll area so the
+   * fold/scroll control in the top-right corner stays clickable.
+   */
+  useEffect(() => {
+    const slotEl = document.createElement("div");
+    slotEl.setAttribute("data-public-actions", "true");
+    Object.assign(slotEl.style, {
+      display: "flex",
+      justifyContent: "center",
+      flexWrap: "wrap",
+      gap: "6px",
+      margin: "4px 0 6px",
+      position: "relative",
+      zIndex: "30",
+    } as React.CSSProperties);
+
+    const findAnchor = (): Element | null => {
+      const who = document.querySelector(".who");
+      if (who) {
+        const markers = Array.from(who.querySelectorAll(".role, .co, h1"));
+        return markers[markers.length - 1] ?? who;
+      }
+
+      const formatted = formatRole(role);
+      if (formatted) {
+        const chip = Array.from(document.querySelectorAll("span")).find(
+          (el) => el.textContent?.trim() === formatted,
+        );
+        if (chip?.parentElement) return chip.parentElement;
+      }
+
+      const heading = Array.from(document.querySelectorAll("h1, h2")).find(
+        (el) => el.textContent?.trim() === name,
+      );
+      return heading ?? null;
+    };
+
+    let frame = 0;
+    const place = () => {
+      const anchor = findAnchor();
+      if (!anchor?.parentNode) return;
+      if (slotEl.previousSibling === anchor) return;
+      anchor.parentNode.insertBefore(slotEl, anchor.nextSibling);
+      setSlot(slotEl);
+    };
+
+    place();
+    const observer = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      slotEl.remove();
+    };
+  }, [name, role]);
 
   useEffect(() => {
     if (!open) return;
@@ -89,27 +164,31 @@ export default function PublicProfileActions({
         />
       )}
 
-      {open !== "about" && (
-      <div
-        style={{
-          position: "fixed",
-          zIndex: 2147483000,
-          top: "calc(env(safe-area-inset-top, 0px) + 12px)",
-          right: 58,
-          display: "flex",
-          gap: 6,
-        }}
-      >
-        <button type="button" style={buttonStyle} onClick={() => setOpen("about")}>
-          <InfoCircleOutlined />
-          Landing Page
-        </button>
-        <button type="button" style={buttonStyle} onClick={() => setOpen("qr")}>
-          <QrcodeOutlined />
-          QR
-        </button>
-      </div>
-      )}
+      {slot &&
+        open !== "about" &&
+        createPortal(
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
+            <button
+              type="button"
+              aria-label="Open landing page"
+              style={smallButtonStyle}
+              onClick={() => setOpen("about")}
+            >
+              <InfoCircleOutlined />
+              Landing
+            </button>
+            <button
+              type="button"
+              aria-label="Show QR code"
+              style={smallButtonStyle}
+              onClick={() => setOpen("qr")}
+            >
+              <QrcodeOutlined />
+              QR
+            </button>
+          </div>,
+          slot,
+        )}
 
       {open === "qr" && (
         <div

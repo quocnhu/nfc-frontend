@@ -159,7 +159,7 @@ const CSS = `
 .re-template .avatar .halo:nth-child(3){animation-delay:1.6s}
 @keyframes re-avatar-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 @keyframes re-avatar-ripple{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.6);opacity:0}}
-.re-template .fold{position:absolute;z-index:3;top:12px;right:14px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer}
+.re-template .fold{position:absolute;z-index:10;top:12px;right:14px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer;pointer-events:auto}
 .re-template .fold svg{width:22px;height:22px;fill:currentColor;transition:transform .3s}
 .re-template .card.min .fold svg{transform:rotate(180deg)}
 .re-template .who{text-align:center}

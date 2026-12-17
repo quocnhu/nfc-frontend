@@ -98,7 +98,7 @@ const CSS = `
 .sp-template .avatar .halo:nth-child(3){animation-delay:1.6s}
 @keyframes sp-avatar-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 @keyframes sp-avatar-ripple{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.6);opacity:0}}
-.sp-template .fold{position:absolute;z-index:3;top:12px;right:14px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer}
+.sp-template .fold{position:absolute;z-index:10;top:12px;right:14px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer;pointer-events:auto}
 .sp-template .fold svg{width:22px;height:22px;fill:currentColor;transition:transform .3s}
 .sp-template .card.min .fold svg{transform:rotate(180deg)}
 .sp-template .fold:focus-visible,.sp-template .btn:focus-visible,.sp-template a.row:focus-visible{outline:2px solid var(--gold);outline-offset:3px}

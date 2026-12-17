@@ -113,12 +113,22 @@ export function kindOf(item: TemplateItem): RowKind {
   return "link";
 }
 
+export function normalizeHref(url?: string): string | undefined {
+  const trimmed = (url ?? "").trim();
+  if (!trimmed) return undefined;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(trimmed)) return trimmed;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return undefined;
+  if (/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(trimmed)) return `https://${trimmed}`;
+  return undefined;
+}
+
 export function openHref(href?: string) {
-  if (!href) return;
-  if (/^https?:\/\//i.test(href)) {
-    window.open(href, "_blank", "noopener,noreferrer");
+  const safe = normalizeHref(href);
+  if (!safe) return;
+  if (/^https?:\/\//i.test(safe)) {
+    window.open(safe, "_blank", "noopener,noreferrer");
   } else {
-    window.location.href = href;
+    window.location.href = safe;
   }
 }
 

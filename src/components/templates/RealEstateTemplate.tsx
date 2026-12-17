@@ -199,6 +199,17 @@ function displayUrl(url: string): string {
   return url.replace(/^tel:/i, "").replace(/^mailto:/i, "");
 }
 
+function normalizeHref(url?: string): string | undefined {
+  const trimmed = (url ?? "").trim();
+  if (!trimmed) return undefined;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(trimmed)) return trimmed;
+  // Reject other explicit schemes (e.g. javascript:, data:) to avoid unsafe links.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return undefined;
+  // Bare domain like "facebook.com/..." or "zalo.me/..." -> prepend https://
+  if (/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(trimmed)) return `https://${trimmed}`;
+  return undefined;
+}
+
 function kindOf(item: TemplateItem): RowKind {
   const name = item.itemName.toLowerCase();
   const url = item.url.toLowerCase();
@@ -213,11 +224,12 @@ function kindOf(item: TemplateItem): RowKind {
 }
 
 function openHref(href?: string) {
-  if (!href) return;
-  if (/^https?:\/\//i.test(href)) {
-    window.open(href, "_blank", "noopener,noreferrer");
+  const safe = normalizeHref(href);
+  if (!safe) return;
+  if (/^https?:\/\//i.test(safe)) {
+    window.open(safe, "_blank", "noopener,noreferrer");
   } else {
-    window.location.href = href;
+    window.location.href = safe;
   }
 }
 
@@ -255,14 +267,23 @@ export default function RealEstateTemplate({ user, items }: Props) {
 
   const rows = useMemo<Row[]>(
     () =>
-      items.map((item) => ({
-        id: item.id,
-        kind: kindOf(item),
-        label: item.itemName,
-        text: displayUrl(item.url),
-        href: item.url || undefined,
-        iconUrl: item.iconUrl,
-      })),
+      items.map((item) => {
+        const raw = (item.url ?? "").trim();
+        let href = normalizeHref(raw);
+        const kind = kindOf(item);
+        if (!href) {
+          if (kind === "phone" && /^[+\d\s().-]{6,}$/.test(raw)) href = `tel:${raw.replace(/\s+/g, "")}`;
+          else if (kind === "mail" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) href = `mailto:${raw}`;
+        }
+        return {
+          id: item.id,
+          kind,
+          label: item.itemName,
+          text: displayUrl(item.url),
+          href,
+          iconUrl: item.iconUrl,
+        };
+      }),
     [items],
   );
 
@@ -416,6 +437,11 @@ export default function RealEstateTemplate({ user, items }: Props) {
                   href={row.href}
                   target={external ? "_blank" : undefined}
                   rel={external ? "noopener noreferrer" : undefined}
+                  onClick={(e) => {
+                    if (!row.href) return;
+                    e.preventDefault();
+                    openHref(row.href);
+                  }}
                 >
                   {inner}
                 </a>

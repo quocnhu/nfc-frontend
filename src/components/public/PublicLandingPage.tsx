@@ -32,6 +32,15 @@ function safeHref(value?: string | null): string | undefined {
   return undefined;
 }
 
+/** Keep long full names on one line when possible, and wrap evenly when not. */
+function heroNameFontSize(value: string): string {
+  const length = value.trim().length;
+  if (length <= 12) return "clamp(2.6rem, 8vw, 5rem)";
+  if (length <= 20) return "clamp(2.1rem, 6vw, 3.8rem)";
+  if (length <= 30) return "clamp(1.8rem, 5vw, 3rem)";
+  return "clamp(1.6rem, 4.5vw, 2.5rem)";
+}
+
 const CSS = `
 .plp{--bg:#f7f5ff;--surface:rgba(255,255,255,.78);--solid:#fff;--ink:#1c1b2e;--muted:#66647f;--line:rgba(28,27,46,.09);--a1:#7c5cff;--a2:#ff6b9a;--a3:#ffb86b;--grad:linear-gradient(120deg,var(--a1),var(--a2));--shadow:0 18px 50px rgba(60,40,140,.13);--serif:"Fraunces",Georgia,serif;--sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:fixed;inset:0;z-index:2147482990;overflow-y:auto;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.65}
 .plp[data-theme="dark"]{--bg:#0e0f1a;--surface:rgba(30,30,52,.72);--solid:#1a1b2f;--ink:#f1f0ff;--muted:#a09fc0;--line:rgba(255,255,255,.1);--shadow:0 18px 50px rgba(0,0,0,.45)}
@@ -48,12 +57,13 @@ const CSS = `
 .plp-nav-r a.pill{text-decoration:none;font-weight:500;font-size:.92rem;padding:8px 14px;border-radius:99px;color:var(--muted)}
 .plp-nav-r a.pill:hover{color:var(--ink);background:var(--surface)}
 .plp-icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:17px;cursor:pointer}
-.plp-hero{max-width:1000px;padding:90px 0 30px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(240px,.8fr);gap:34px;align-items:center}
-.plp-eyebrow{display:inline-flex;gap:8px;align-items:center;padding:6px 14px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;font-weight:700}
+.plp-hero{max-width:1000px;padding:80px 0 30px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(220px,.75fr);gap:24px;align-items:center}
+.plp-hero-copy{min-width:0;text-align:left}
+.plp-eyebrow{display:inline-flex;gap:8px;align-items:center;padding:6px 14px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;font-weight:700;text-align:left;white-space:nowrap;max-width:100%}
 .plp-eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,.25)}
-.plp h1{font-family:var(--serif);font-size:clamp(2.8rem,8vw,5.2rem);line-height:1;margin:20px 0 10px;letter-spacing:-.03em}
-.plp-role{font-family:var(--serif);font-style:italic;font-size:clamp(1.3rem,3vw,1.8rem);margin:0 0 18px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content;max-width:100%}
-.plp-bio{font-size:1.1rem;color:var(--muted);max-width:54ch;margin:0}
+.plp h1{font-family:var(--serif);line-height:1.05;margin:18px 0 10px;letter-spacing:-.03em;text-wrap:balance;overflow-wrap:break-word;text-align:left}
+.plp-role{font-family:var(--serif);font-style:italic;font-size:clamp(1.3rem,3vw,1.8rem);margin:0 0 18px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content;max-width:100%;text-wrap:balance;text-align:left;white-space:nowrap}
+.plp-bio{font-size:1.1rem;color:var(--muted);max-width:60ch;margin:0;text-wrap:pretty;text-align:left}
 .plp-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .plp-btn{display:inline-flex;align-items:center;gap:8px;padding:14px 24px;border-radius:99px;border:0;background:var(--grad);color:#fff;font:700 1rem var(--sans);text-decoration:none;cursor:pointer;box-shadow:0 10px 26px rgba(124,92,255,.35);transition:transform .15s,box-shadow .15s}
 .plp-btn:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(124,92,255,.45)}
@@ -67,14 +77,14 @@ const CSS = `
 .plp-float.f1{left:-22px;top:22%}.plp-float.f2{right:-18px;bottom:16%;animation-delay:-2.4s}
 @keyframes bob{50%{transform:translateY(-9px)}}
 .plp-section{padding:64px 0 20px}
-.plp h2{font-family:var(--serif);font-size:clamp(1.9rem,4.5vw,2.7rem);margin:0 0 6px;letter-spacing:-.02em}
-.plp-sub{color:var(--muted);margin:0 0 30px}
+.plp h2{font-family:var(--serif);font-size:clamp(1.9rem,4.5vw,2.7rem);margin:0 0 6px;letter-spacing:-.02em;text-wrap:balance}
+.plp-sub{color:var(--muted);margin:0 0 30px;text-wrap:pretty}
 .plp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
 .plp-card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:26px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow);animation:rise .4s ease-out;transition:transform .2s}
 .plp-card:hover{transform:translateY(-4px)}
 .plp-card.wide{grid-column:span 2}
-.plp-card h3{font-family:var(--serif);font-size:1.4rem;line-height:1.2;margin:0 0 10px}
-.plp-card p,.plp-card li{color:var(--muted);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.plp-card h3{font-family:var(--serif);font-size:1.4rem;line-height:1.2;margin:0 0 10px;text-wrap:balance}
+.plp-card p,.plp-card li{color:var(--muted);margin:0;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
 .plp-card ul{margin:0;padding-left:20px;display:grid;gap:6px}
 .plp-card li::marker{color:var(--a2)}
 .plp-tags{display:flex;flex-wrap:wrap;gap:8px}
@@ -178,9 +188,9 @@ export default function PublicLandingPage({
 
       <main className="plp-wrap" id="plp-top">
         <div className="plp-hero">
-          <div>
+          <div className="plp-hero-copy">
             <span className="plp-eyebrow">Available for new projects</span>
-            <h1>{shownName}</h1>
+            <h1 style={{ fontSize: heroNameFontSize(shownName) }}>{shownName}</h1>
             <p className="plp-role">{shownRole}</p>
             <p className="plp-bio">
               {shownBio || "Welcome to my landing page. Scan the NFC card or share this page to connect with me."}

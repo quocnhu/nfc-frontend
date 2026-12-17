@@ -228,11 +228,19 @@ function kindOf(item: TemplateItem): RowKind {
 function openHref(href?: string) {
   const safe = normalizeHref(href);
   if (!safe) return;
+
+  // Use a real DOM anchor click so browser popup blockers and embedded
+  // webviews treat the navigation like a normal user link tap.
+  const a = document.createElement("a");
+  a.href = safe;
   if (/^https?:\/\//i.test(safe)) {
-    window.open(safe, "_blank", "noopener,noreferrer");
-  } else {
-    window.location.href = safe;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
   }
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 let threePromise: Promise<any> | null = null;
@@ -324,6 +332,11 @@ export default function RealEstateTemplate({ user, items }: Props) {
     infoRef.current = info;
   }, [info]);
 
+  const rowsRef = useRef(rows);
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
+
   const chips = useMemo(() => items.slice(0, 5).map((i) => i.itemName), [items]);
 
   const avatarSrc = useMemo(() => {
@@ -345,6 +358,7 @@ export default function RealEstateTemplate({ user, items }: Props) {
           stageRef.current,
           langRef,
           infoRef,
+          rowsRef,
         );
       })
       .catch(() => {
@@ -450,17 +464,8 @@ export default function RealEstateTemplate({ user, items }: Props) {
                   className="row"
                   key={row.id}
                   href={row.href || "#"}
-                  role="button"
-                  aria-disabled={!row.href}
                   target={external ? "_blank" : undefined}
                   rel={external ? "noopener noreferrer" : undefined}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (row.href) openHref(row.href);
-                  }}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onPointerUp={(e) => e.stopPropagation()}
                 >
                   {inner}
                 </a>
@@ -495,6 +500,7 @@ function setupScene(
     facebook: string;
     photo: string;
   }>,
+  rowsRef: React.MutableRefObject<Row[]>,
 ): () => void {
   const cv = canvas;
   const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
@@ -830,14 +836,18 @@ function setupScene(
   });
 
   const contactItems: any[] = [];
-  const contactHrefs = [
-    infoRef.current.phone || "",
-    infoRef.current.email ? `mailto:${infoRef.current.email}` : "",
-    infoRef.current.facebook || "",
-  ];
-  ["phone", "mail", "fb"].forEach((k, i) => {
-    const href = contactHrefs[i];
-    const [c1, c2] = COL[k as RowKind];
+  const contactRows = rowsRef.current.filter((r) => r.href);
+  if (contactRows.length === 0 && infoRef.current.phone) {
+    contactRows.push({
+      id: "phone-fallback",
+      kind: "phone",
+      label: "Phone",
+      text: infoRef.current.phoneLabel,
+      href: infoRef.current.phone,
+    });
+  }
+  contactRows.slice(0, 10).forEach((row, i) => {
+    const [c1, c2] = COL[row.kind];
     const sp = sprite((x) => {
       const g = x.createLinearGradient(0, 0, 128, 128);
       g.addColorStop(0, c1);
@@ -850,12 +860,15 @@ function setupScene(
       x.lineWidth = 4;
       x.stroke();
       x.fillStyle = "#fff";
-      x.font = '64px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+      x.font = '58px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
       x.textAlign = "center";
       x.textBaseline = "middle";
-      x.fillText(EMOJI[k as RowKind], 64, 70);
+      x.fillText(EMOJI[row.kind], 64, 70);
     }, 0.85);
-    sp.userData = { href, a: (i * Math.PI * 2) / 3 + 0.6 };
+    sp.userData = {
+      href: row.href,
+      a: (i * Math.PI * 2) / Math.max(1, Math.min(contactRows.length, 10)) + 0.6,
+    };
     contactItems.push(sp);
   });
 

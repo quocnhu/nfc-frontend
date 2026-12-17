@@ -123,14 +123,69 @@ export function normalizeHref(url?: string): string | undefined {
   return undefined;
 }
 
+/**
+ * Turns a sharing-content item into a navigable link. Values saved by users are
+ * not always full URLs: WhatsApp may be a phone number, Telegram/Instagram an
+ * @username, Facebook a page name, etc.
+ */
+export function resolveHref(item: TemplateItem): string | undefined {
+  const raw = (item.url ?? "").trim();
+  const direct = normalizeHref(raw);
+  if (direct) return direct;
+  if (!raw) return undefined;
+
+  const name = item.itemName.toLowerCase();
+  const lower = raw.toLowerCase();
+  const digits = raw.replace(/[^\d]/g, "");
+  const isPhoneLike = /^[+\d\s().-]+$/.test(raw) && digits.length >= 7;
+  const clean = raw.replace(/^@/, "").trim();
+  const encoded = encodeURIComponent(clean.replace(/\s+/g, ""));
+
+  if (name.includes("whatsapp") || lower.includes("whatsapp") || lower.includes("wa.me")) {
+    if (isPhoneLike) return `https://wa.me/${digits}`;
+    if (clean) return `https://wa.me/${encoded}`;
+  }
+
+  if (name.includes("zalo") || lower.includes("zalo")) {
+    if (isPhoneLike) return `https://zalo.me/${digits}`;
+    if (clean) return `https://zalo.me/${encoded}`;
+  }
+
+  if (name.includes("telegram") || lower.includes("telegram") || lower.includes("t.me")) {
+    if (clean) return `https://t.me/${encoded}`;
+  }
+
+  if (name.includes("instagram") || lower.includes("instagram")) {
+    if (clean) return `https://www.instagram.com/${encoded}/`;
+  }
+
+  if (name.includes("facebook") || lower.includes("facebook") || name === "fb") {
+    if (clean) return `https://www.facebook.com/${encoded}`;
+  }
+
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) return `mailto:${raw}`;
+
+  if (name.includes("phone") || name.includes("mobile") || name.includes("điện thoại")) {
+    if (isPhoneLike) return `tel:${raw.replace(/\s+/g, "")}`;
+  }
+
+  return undefined;
+}
+
 export function openHref(href?: string) {
   const safe = normalizeHref(href);
   if (!safe) return;
+
+  const a = document.createElement("a");
+  a.href = safe;
   if (/^https?:\/\//i.test(safe)) {
-    window.open(safe, "_blank", "noopener,noreferrer");
-  } else {
-    window.location.href = safe;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
   }
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 let threePromise: Promise<any> | null = null;

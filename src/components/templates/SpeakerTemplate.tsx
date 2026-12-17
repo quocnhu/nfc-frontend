@@ -16,7 +16,7 @@ import {
   kindOf,
   loadThree,
   openHref,
-  normalizeHref,
+  resolveHref,
 } from "./template-utils";
 
 type Lang = "vi" | "en";
@@ -107,8 +107,9 @@ const CSS = `
 .sp-template h1{margin-top:6px;font-size:25px;font-weight:800;line-height:1.2}
 .sp-template .role{margin-top:2px;color:var(--gold);font-size:15.5px;font-weight:700}
 .sp-template .bio{margin:7px auto 0;max-width:36ch;color:var(--muted);font-size:14px;line-height:1.5}
-.sp-template .rows{display:grid;gap:10px;margin-top:16px}
-.sp-template .row{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;text-decoration:none;color:var(--text);background:color-mix(in srgb,var(--bg) 45%,transparent);transition:border-color .2s,transform .2s}
+.sp-template .scroll{position:relative;z-index:6;pointer-events:auto}
+.sp-template .rows{display:grid;gap:10px;margin-top:16px;position:relative;z-index:6;isolation:isolate}
+.sp-template .row{position:relative;z-index:6;display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;text-decoration:none;color:var(--text);background:color-mix(in srgb,var(--bg) 45%,transparent);transition:border-color .2s,transform .2s;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .sp-template a.row:hover,.sp-template a.row:active{border-color:var(--gold);transform:translateY(-1px)}
 .sp-template .ico{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:19px}
 .sp-template .ico svg{width:19px;height:19px;fill:currentColor}
@@ -187,7 +188,7 @@ export default function SpeakerTemplate({ user, items }: TemplateProps) {
         kind: kindOf(item),
         label: item.itemName,
         text: displayUrl(item.url),
-        href: normalizeHref(item.url),
+        href: resolveHref(item),
         iconUrl: item.iconUrl,
       })),
     [items],
@@ -213,6 +214,11 @@ export default function SpeakerTemplate({ user, items }: TemplateProps) {
     infoRef.current = info;
   }, [info]);
 
+  const rowsRef = useRef(rows);
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
+
   const avatarSrc = useMemo(() => {
     if (user.avatarUrl) return user.avatarUrl;
     return `data:image/svg+xml;utf8,${encodeURIComponent(AVATAR_SVG)}`;
@@ -225,7 +231,7 @@ export default function SpeakerTemplate({ user, items }: TemplateProps) {
     loadThree()
       .then((THREE) => {
         if (disposed || !THREE || !canvasRef.current) return;
-        cleanup = setupScene(THREE, canvasRef.current, cardRef.current, stageRef.current, langRef, infoRef);
+        cleanup = setupScene(THREE, canvasRef.current, cardRef.current, stageRef.current, langRef, infoRef, rowsRef);
       })
       .catch(() => {
         // 3D is decorative; the card panel still works without it.
@@ -289,8 +295,17 @@ export default function SpeakerTemplate({ user, items }: TemplateProps) {
                 </>
               );
 
+              const external = row.href && /^https?:\/\//i.test(row.href);
               return (
-                <div className="row" key={row.id}>{inner}</div>
+                <a
+                  className="row"
+                  key={row.id}
+                  href={row.href || "#"}
+                  target={external ? "_blank" : undefined}
+                  rel={external ? "noopener noreferrer" : undefined}
+                >
+                  {inner}
+                </a>
               );
             })}
           </nav>
@@ -309,6 +324,7 @@ function setupScene(
   stageEl: HTMLDivElement | null,
   langRef: React.MutableRefObject<Lang>,
   infoRef: React.MutableRefObject<Info>,
+  rowsRef: React.MutableRefObject<Row[]>,
 ): () => void {
   const cv = canvas;
   const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
@@ -583,18 +599,14 @@ function setupScene(
     return s;
   });
 
-  const contactHrefs: Record<string, string> = {
-    phone: infoRef.current.phone,
-    mail: infoRef.current.email,
-    fb: infoRef.current.facebook,
-  };
-  const contactKinds = (["phone", "mail", "fb"] as const).filter((k) => contactHrefs[k]);
+  const contactRows = rowsRef.current.filter((r) => r.href).slice(0, 10);
   const contactItems: any[] = [];
-  contactKinds.forEach((k, i) => {
+  contactRows.forEach((row, i) => {
+    const [c1, c2] = COL[row.kind];
     const s = sprite((x) => {
       const g = x.createLinearGradient(0, 0, 128, 128);
-      g.addColorStop(0, COL[k][0]);
-      g.addColorStop(1, COL[k][1]);
+      g.addColorStop(0, c1);
+      g.addColorStop(1, c2);
       x.fillStyle = g;
       x.beginPath();
       x.arc(64, 64, 56, 0, 7);
@@ -602,12 +614,23 @@ function setupScene(
       x.strokeStyle = "rgba(255,255,255,.85)";
       x.lineWidth = 4;
       x.stroke();
-      x.translate(32, 32);
-      x.scale(2.7, 2.7);
-      x.fillStyle = "#fff";
-      x.fill(new Path2D(PATHS[k]));
+      if (PATHS[row.kind]) {
+        x.translate(32, 32);
+        x.scale(2.7, 2.7);
+        x.fillStyle = "#fff";
+        x.fill(new Path2D(PATHS[row.kind]));
+      } else {
+        x.fillStyle = "#fff";
+        x.font = '58px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+        x.textAlign = "center";
+        x.textBaseline = "middle";
+        x.fillText(EMOJI[row.kind], 64, 70);
+      }
     }, 0.85);
-    s.userData = { href: contactHrefs[k], a: (i * Math.PI * 2) / contactKinds.length + 0.6 };
+    s.userData = {
+      href: row.href,
+      a: (i * Math.PI * 2) / Math.max(1, contactRows.length) + 0.6,
+    };
     contactItems.push(s);
   });
 

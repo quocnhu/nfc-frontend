@@ -116,9 +116,10 @@ export function kindOf(item: TemplateItem): RowKind {
 export function normalizeHref(url?: string): string | undefined {
   const trimmed = (url ?? "").trim();
   if (!trimmed) return undefined;
-  if (/^(https?:\/\/|mailto:|tel:)/i.test(trimmed)) return trimmed;
+  if (/^(https?:\/\/|mailto:|tel:|whatsapp:|wa:)/i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith("//")) return `https:${trimmed}`;
   if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return undefined;
-  if (/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(trimmed)) return `https://${trimmed}`;
+  if (/^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s]*)?$/i.test(trimmed)) return `https://${trimmed}`;
   return undefined;
 }
 

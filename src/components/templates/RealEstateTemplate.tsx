@@ -202,17 +202,19 @@ function displayUrl(url: string): string {
 function normalizeHref(url?: string): string | undefined {
   const trimmed = (url ?? "").trim();
   if (!trimmed) return undefined;
-  if (/^(https?:\/\/|mailto:|tel:)/i.test(trimmed)) return trimmed;
-  // Reject other explicit schemes (e.g. javascript:, data:) to avoid unsafe links.
+  if (/^(https?:\/\/|mailto:|tel:|whatsapp:|wa:)/i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith("//")) return `https:${trimmed}`;
+  // Reject unsafe explicit schemes such as javascript: or data:.
   if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return undefined;
-  // Bare domain like "facebook.com/..." or "zalo.me/..." -> prepend https://
-  if (/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(trimmed)) return `https://${trimmed}`;
+  // Bare domains, including wa.me / api.whatsapp.com / zalo.me.
+  if (/^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s]*)?$/i.test(trimmed)) return `https://${trimmed}`;
   return undefined;
 }
 
 function kindOf(item: TemplateItem): RowKind {
   const name = item.itemName.toLowerCase();
   const url = item.url.toLowerCase();
+  if (name.includes("whatsapp") || url.includes("whatsapp") || url.includes("wa.me")) return "link";
   if (url.startsWith("tel:") || name.includes("phone") || name.includes("mobile")) return "phone";
   if (url.startsWith("mailto:") || name.includes("mail") || name.includes("email")) return "mail";
   if (name.includes("facebook") || url.includes("facebook.com")) return "fb";
@@ -269,12 +271,25 @@ export default function RealEstateTemplate({ user, items }: Props) {
     () =>
       items.map((item) => {
         const raw = (item.url ?? "").trim();
-        let href = normalizeHref(raw);
         const kind = kindOf(item);
+        let href = normalizeHref(raw);
+
         if (!href) {
-          if (kind === "phone" && /^[+\d\s().-]{6,}$/.test(raw)) href = `tel:${raw.replace(/\s+/g, "")}`;
-          else if (kind === "mail" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) href = `mailto:${raw}`;
+          const digits = raw.replace(/[^\d]/g, "");
+          const isPhoneLike = /^[+\d\s().-]{6,}$/.test(raw) && digits.length >= 7;
+          const lowerName = item.itemName.toLowerCase();
+
+          if (lowerName.includes("whatsapp") && isPhoneLike) {
+            href = `https://wa.me/${digits}`;
+          } else if (kind === "phone" && isPhoneLike) {
+            href = `tel:${raw.replace(/\s+/g, "")}`;
+          } else if (kind === "mail" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
+            href = `mailto:${raw}`;
+          } else if (kind === "zalo" && isPhoneLike) {
+            href = `https://zalo.me/${digits}`;
+          }
         }
+
         return {
           id: item.id,
           kind,
@@ -430,28 +445,25 @@ export default function RealEstateTemplate({ user, items }: Props) {
               );
 
               const external = row.href && /^https?:\/\//i.test(row.href);
-              return row.href ? (
+              return (
                 <a
                   className="row"
                   key={row.id}
-                  href={row.href}
+                  href={row.href || "#"}
+                  role="button"
+                  aria-disabled={!row.href}
                   target={external ? "_blank" : undefined}
                   rel={external ? "noopener noreferrer" : undefined}
                   onClick={(e) => {
-                    if (!row.href) return;
                     e.preventDefault();
                     e.stopPropagation();
-                    openHref(row.href);
+                    if (row.href) openHref(row.href);
                   }}
                   onPointerDown={(e) => e.stopPropagation()}
                   onPointerUp={(e) => e.stopPropagation()}
                 >
                   {inner}
                 </a>
-              ) : (
-                <div className="row" key={row.id}>
-                  {inner}
-                </div>
               );
             })}
           </nav>

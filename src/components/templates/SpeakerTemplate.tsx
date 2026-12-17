@@ -16,6 +16,7 @@ import {
   kindOf,
   loadThree,
   openHref,
+  normalizeHref,
 } from "./template-utils";
 
 type Lang = "vi" | "en";
@@ -186,7 +187,7 @@ export default function SpeakerTemplate({ user, items }: TemplateProps) {
         kind: kindOf(item),
         label: item.itemName,
         text: displayUrl(item.url),
-        href: item.url || undefined,
+        href: normalizeHref(item.url),
         iconUrl: item.iconUrl,
       })),
     [items],

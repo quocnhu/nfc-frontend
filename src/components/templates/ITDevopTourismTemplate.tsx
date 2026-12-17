@@ -15,6 +15,7 @@ import {
   kindOf,
   loadThree,
   openHref,
+  normalizeHref,
 } from "./template-utils";
 
 type Mode = "guide" | "dev";
@@ -279,7 +280,7 @@ export default function ITDevopTourismTemplate({
         kind: kindOf(item),
         label: item.itemName,
         text: item.url,
-        href: item.url || undefined,
+        href: normalizeHref(item.url),
         iconUrl: item.iconUrl,
       })),
     [items],

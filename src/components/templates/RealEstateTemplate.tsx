@@ -151,7 +151,7 @@ const CSS = `
 .re-template .bubble.on{opacity:1;transform:translateX(-50%)}
 .re-template .card{position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:58vh;max-height:58dvh;display:flex;flex-direction:column;border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;background:var(--card);backdrop-filter:blur(16px);box-shadow:0 -20px 60px -24px rgba(0,60,30,.55);transition:max-height .35s ease}
 .re-template .card.min{max-height:225px}
-.re-template .scroll{overflow-y:auto;overscroll-behavior:contain;padding:56px 18px calc(18px + env(safe-area-inset-bottom,0px));scrollbar-width:thin}
+.re-template .scroll{position:relative;z-index:6;overflow-y:auto;overscroll-behavior:contain;padding:56px 18px calc(18px + env(safe-area-inset-bottom,0px));scrollbar-width:thin;pointer-events:auto}
 .re-template .avatar{position:absolute;z-index:2;top:-48px;left:50%;margin-left:-48px;width:96px;height:96px;border-radius:50%;border:4px solid #ff9f1c;background:#fff;box-shadow:0 0 25px 8px color-mix(in srgb,var(--gold) 35%,transparent),0 0 60px 15px color-mix(in srgb,var(--gold) 15%,transparent),0 8px 22px -8px rgba(0,0,0,.5);animation:re-avatar-pulse 3s ease-in-out infinite;will-change:transform}
 .re-template .avatar svg,.re-template .avatar img{position:relative;z-index:1;width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
 .re-template .avatar .halo{position:absolute;inset:0;border-radius:50%;border:2px solid color-mix(in srgb,var(--gold) 60%,transparent);animation:re-avatar-ripple 2.4s ease-out infinite;pointer-events:none}
@@ -169,8 +169,8 @@ const CSS = `
 .re-template .bio{margin:7px auto 0;max-width:36ch;color:var(--muted);font-size:14px;line-height:1.5}
 .re-template .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
 .re-template .chip{padding:2px 11px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;font-weight:600;background:color-mix(in srgb,var(--brand) 14%,transparent)}
-.re-template .rows{display:grid;gap:10px;margin-top:16px}
-.re-template .row{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;text-decoration:none;color:var(--text);background:color-mix(in srgb,var(--bg) 45%,transparent);transition:border-color .2s,transform .2s}
+.re-template .rows{display:grid;gap:10px;margin-top:16px;position:relative;z-index:6;isolation:isolate}
+.re-template .row{position:relative;z-index:6;display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;text-decoration:none;color:var(--text);background:color-mix(in srgb,var(--bg) 45%,transparent);transition:border-color .2s,transform .2s;pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .re-template a.row:hover,.re-template a.row:active{border-color:var(--gold);transform:translateY(-1px)}
 .re-template .ico{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:19px;overflow:hidden}
 .re-template .ico img{width:24px;height:24px;object-fit:contain}
@@ -440,8 +440,11 @@ export default function RealEstateTemplate({ user, items }: Props) {
                   onClick={(e) => {
                     if (!row.href) return;
                     e.preventDefault();
+                    e.stopPropagation();
                     openHref(row.href);
                   }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onPointerUp={(e) => e.stopPropagation()}
                 >
                   {inner}
                 </a>

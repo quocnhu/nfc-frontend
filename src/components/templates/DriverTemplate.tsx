@@ -15,6 +15,7 @@ import {
   kindOf,
   loadThree,
   openHref,
+  normalizeHref,
 } from "./template-utils";
 
 type Lang = "vi" | "en";
@@ -139,7 +140,7 @@ export default function DriverTemplate({ user, items }: TemplateProps) {
         kind: kindOf(item),
         label: item.itemName,
         text: item.url,
-        href: item.url || undefined,
+        href: normalizeHref(item.url),
         iconUrl: item.iconUrl,
       })),
     [items],

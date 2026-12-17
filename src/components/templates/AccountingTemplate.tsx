@@ -14,6 +14,7 @@ import {
   formatRole,
   kindOf,
   loadThree,
+  normalizeHref,
   openHref,
 } from "./template-utils";
 
@@ -148,7 +149,7 @@ export default function AccountingTemplate({ user, items }: TemplateProps) {
         kind: kindOf(item),
         label: item.itemName,
         text: item.url,
-        href: item.url || undefined,
+        href: normalizeHref(item.url),
         iconUrl: item.iconUrl,
       })),
     [items],

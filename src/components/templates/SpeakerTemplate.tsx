@@ -46,8 +46,8 @@ const STRINGS = {
     screenTag: "MINH HỌA",
   },
   en: {
-    role: "Speaker & Entrepreneur",
-    bio: "Sharing sales skills and lessons from building a business, from the very first steps.",
+    role: "",
+    bio: "",
     note: "NFC Project, Designed by Nguyễn Quốc Nhu",
     hint: "Tap the speaker, the audience or the screen!",
     msgs: (n: string) => [
@@ -272,8 +272,8 @@ export default function SpeakerTemplate({ user, items }: TemplateProps) {
           <section className="who">
             <span className="co">{roleLabel}</span>
             <h1>{user.fullname}</h1>
-            <p className="role">{s.role}</p>
-            <p className="bio">{s.bio}</p>
+            {s.role ? <p className="role">{s.role}</p> : null}
+            {s.bio ? <p className="bio">{s.bio}</p> : null}
           </section>
 
           <nav className="rows">

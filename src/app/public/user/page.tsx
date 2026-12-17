@@ -14,6 +14,7 @@ import TourGuideTemplate from '@/components/templates/TourGuideTemplate';
 import DriverTemplate from '@/components/templates/DriverTemplate';
 import ItTemplate from '@/components/templates/ItTemplate';
 import SpeakerTemplate from '@/components/templates/SpeakerTemplate';
+import PublicProfileActions from '@/components/public/PublicProfileActions';
 
 const BG = '#0a0a0a';
 
@@ -23,6 +24,20 @@ interface PublicProfileItem {
   itemName: string;
   icon: string;
   iconUrl?: string;
+}
+
+interface PublicAboutField {
+  id: string;
+  title?: string | null;
+  value: string;
+  type?: string;
+  url?: string | null;
+}
+
+interface PublicAbout {
+  id?: string;
+  bio?: string | null;
+  fields: PublicAboutField[];
 }
 
 interface PublicProfile {
@@ -40,6 +55,7 @@ interface PublicProfile {
     thumbnailUrl?: string | null;
   } | null;
   sharingContent: PublicProfileItem[];
+  about?: PublicAbout | null;
 }
 
 function PublicUserPageContent() {
@@ -145,55 +161,47 @@ function PublicUserPageContent() {
   const roleName = data.role?.name?.toUpperCase();
   const componentKey = data.template?.componentKey;
 
+  let templateNode: React.ReactNode;
+
   if (componentKey === 'ITDevopTourismTemplate' || componentKey === 'ItDevopsTemplate') {
-    return <ITDevopTourismTemplate user={user} items={items} />;
+    templateNode = <ITDevopTourismTemplate user={user} items={items} />;
+  } else if (componentKey === 'Tourguide1Template') {
+    templateNode = <Tourguide1Template user={user} items={items} />;
+  } else if (componentKey === 'TourGuideTemplate') {
+    templateNode = <TourGuideTemplate user={user} items={items} />;
+  } else if (componentKey === 'DriverTemplate') {
+    templateNode = <DriverTemplate user={user} items={items} />;
+  } else if (componentKey === 'ItTemplate') {
+    templateNode = <ItTemplate user={user} items={items} />;
+  } else if (componentKey === 'SpeakerTemplate') {
+    templateNode = <SpeakerTemplate user={user} items={items} />;
+  } else if (componentKey === 'VipTemplate') {
+    templateNode = <VipTemplate user={user} items={items} />;
+  } else if (componentKey === 'UserTemplate') {
+    templateNode = <UserTemplate user={user} items={items} />;
+  } else if (componentKey === 'RealEstateTemplate') {
+    templateNode = <RealEstateTemplate user={user} items={items} />;
+  } else if (componentKey === 'AccountingTemplate') {
+    templateNode = <AccountingTemplate user={user} items={items} />;
+  } else if (componentKey === 'LogisticsTemplate') {
+    templateNode = <LogisticsTemplate user={user} items={items} />;
+  } else if (roleName === 'ADMIN' || roleName === 'LOCAL' || roleName === 'VIP') {
+    templateNode = <RealEstateTemplate user={user} items={items} />;
+  } else {
+    templateNode = <UserTemplate user={user} items={items} />;
   }
 
-  if (componentKey === 'Tourguide1Template') {
-    return <Tourguide1Template user={user} items={items} />;
-  }
-
-  if (componentKey === 'TourGuideTemplate') {
-    return <TourGuideTemplate user={user} items={items} />;
-  }
-
-  if (componentKey === 'DriverTemplate') {
-    return <DriverTemplate user={user} items={items} />;
-  }
-
-  if (componentKey === 'ItTemplate') {
-    return <ItTemplate user={user} items={items} />;
-  }
-
-  if (componentKey === 'SpeakerTemplate') {
-    return <SpeakerTemplate user={user} items={items} />;
-  }
-
-  if (componentKey === 'VipTemplate') {
-    return <VipTemplate user={user} items={items} />;
-  }
-
-  if (componentKey === 'UserTemplate') {
-    return <UserTemplate user={user} items={items} />;
-  }
-
-  if (componentKey === 'RealEstateTemplate') {
-    return <RealEstateTemplate user={user} items={items} />;
-  }
-
-  if (componentKey === 'AccountingTemplate') {
-    return <AccountingTemplate user={user} items={items} />;
-  }
-
-  if (componentKey === 'LogisticsTemplate') {
-    return <LogisticsTemplate user={user} items={items} />;
-  }
-
-  if (roleName === 'ADMIN' || roleName === 'LOCAL' || roleName === 'VIP') {
-    return <RealEstateTemplate user={user} items={items} />;
-  }
-
-  return <UserTemplate user={user} items={items} />;
+  return (
+    <PublicProfileActions
+      userId={data.id}
+      name={data.fullname}
+      role={data.role?.name}
+      avatarUrl={data.avatarUrl}
+      about={data.about}
+    >
+      {templateNode}
+    </PublicProfileActions>
+  );
 }
 
 export default function PublicUserPage() {

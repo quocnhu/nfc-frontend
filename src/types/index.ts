@@ -83,6 +83,26 @@ export interface SharingContent {
   updatedAt: string;
 }
 
+export type LandingModuleType = "text" | "list" | "tags" | "quote" | "link";
+
+export interface AboutField {
+  id: string;
+  title?: string | null;
+  value: string;
+  type?: LandingModuleType | string;
+  url?: string | null;
+  sortOrder?: number;
+}
+
+export interface About {
+  id: string;
+  userId: string;
+  bio?: string | null;
+  fields: AboutField[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface History {
   id: string;
   userId: string;

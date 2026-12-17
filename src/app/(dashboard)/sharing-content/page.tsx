@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState, useMemo } from "react";
 import { Table, Button, Modal, Form, Input, Space, message, Popconfirm, Typography, AutoComplete, Select, Tooltip, Segmented, Tag, Empty, Spin, Checkbox } from "antd";
-import { PlusOutlined, EditOutlined, DeleteOutlined, LinkOutlined, YoutubeOutlined, TikTokOutlined, FacebookOutlined, InstagramOutlined, LinkedinOutlined, TwitterOutlined, GithubOutlined, GlobalOutlined, MailOutlined, PhoneOutlined, StarOutlined, LinkOutlined as LinkIconOutlined, AppstoreOutlined, EyeOutlined, TeamOutlined, SearchOutlined } from "@ant-design/icons";
-import { sharingApi, dashboardApi, userApi, uploadApi, templateApi, roleApi } from "@/lib/api";
+import { PlusOutlined, EditOutlined, DeleteOutlined, LinkOutlined, YoutubeOutlined, TikTokOutlined, FacebookOutlined, InstagramOutlined, LinkedinOutlined, TwitterOutlined, GithubOutlined, GlobalOutlined, MailOutlined, PhoneOutlined, StarOutlined, LinkOutlined as LinkIconOutlined, AppstoreOutlined, EyeOutlined, TeamOutlined, SearchOutlined, InfoCircleOutlined } from "@ant-design/icons";
+import { sharingApi, dashboardApi, userApi, uploadApi, templateApi, roleApi, aboutApi } from "@/lib/api";
 import { safeUrl } from "@/lib/safe-url";
 import { getPublicBaseUrl } from "@/lib/public-url";
 import { formatDate } from "@/utils/helpers";
@@ -76,6 +76,10 @@ export default function SharingContentPage() {
   const [roleTemplatesLoading, setRoleTemplatesLoading] = useState(false);
   const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
   const [canManageRoleTemplates, setCanManageRoleTemplates] = useState(false);
+  const [aboutModalOpen, setAboutModalOpen] = useState(false);
+  const [aboutLoading, setAboutLoading] = useState(false);
+  const [aboutSaving, setAboutSaving] = useState(false);
+  const [aboutForm] = Form.useForm();
 
   const userOptions = useMemo(() =>
     users.map((u) => ({
@@ -91,6 +95,14 @@ export default function SharingContentPage() {
       iconUrl: icon.url,
     })),
   [icons]);
+
+  const landingTypeOptions = [
+    { value: "text", label: "Text" },
+    { value: "list", label: "List" },
+    { value: "tags", label: "Tags" },
+    { value: "quote", label: "Quote" },
+    { value: "link", label: "Link" },
+  ];
 
   const load = async () => {
     setLoading(true);
@@ -254,6 +266,77 @@ export default function SharingContentPage() {
       "_blank",
       "noopener,noreferrer",
     );
+  };
+
+  const loadAbout = async (targetUserId?: string) => {
+    setAboutLoading(true);
+    try {
+      const res = await aboutApi.mine(targetUserId);
+      const data = res.data?.data;
+      aboutForm.setFieldsValue({
+        targetUserId: targetUserId || undefined,
+        bio: data?.bio || "",
+        fields: data?.fields?.length
+          ? data.fields.map((field) => ({
+              title: field.title || "",
+              value: field.value,
+              type: field.type || "text",
+              url: field.url || "",
+            }))
+          : [{ title: "", value: "", type: "text", url: "" }],
+      });
+    } catch {
+      aboutForm.setFieldsValue({
+        targetUserId: targetUserId || undefined,
+        bio: "",
+        fields: [{ title: "", value: "", type: "text", url: "" }],
+      });
+    } finally {
+      setAboutLoading(false);
+    }
+  };
+
+  const handleOpenAbout = () => {
+    setAboutModalOpen(true);
+    loadAbout();
+  };
+
+  const handleSaveAbout = async () => {
+    try {
+      setAboutSaving(true);
+      const values = (await aboutForm.validateFields()) as {
+        bio?: string;
+        targetUserId?: string;
+        fields?: { title?: string; value?: string; type?: string; url?: string }[];
+      };
+      const fields = (values.fields || [])
+        .map((field) => ({
+          title: (field.title || "").trim(),
+          value: (field.value || "").trim(),
+          type: field.type || "text",
+          url: (field.url || "").trim(),
+        }))
+        .filter((field) => field.value);
+
+      await aboutApi.save({
+        bio: (values.bio || "").trim() || null,
+        fields: fields.map((field, index) => ({
+          title: field.title || null,
+          value: field.value,
+          type: field.type,
+          url: field.url || null,
+          sortOrder: index,
+        })),
+        targetUserId: hasReadAll ? values.targetUserId || undefined : undefined,
+      });
+
+      messageApi.success("About / Landing page saved");
+      setAboutModalOpen(false);
+    } catch {
+      messageApi.error("Failed to save About / Landing page");
+    } finally {
+      setAboutSaving(false);
+    }
   };
 
   const handleCreate = () => {
@@ -463,6 +546,9 @@ export default function SharingContentPage() {
         >
           Templates
         </Button>
+        <Button icon={<InfoCircleOutlined />} onClick={handleOpenAbout}>
+          About / Landing
+        </Button>
         {canManageRoleTemplates && (
           <Button
             icon={<TeamOutlined />}
@@ -594,6 +680,135 @@ export default function SharingContentPage() {
             />
           </Form.Item>
         </Form>
+      </Modal>
+
+      <Modal
+        title={<span><InfoCircleOutlined /> About / Landing page</span>}
+        open={aboutModalOpen}
+        onOk={handleSaveAbout}
+        okText="Save"
+        confirmLoading={aboutSaving}
+        onCancel={() => setAboutModalOpen(false)}
+        width={760}
+        destroyOnClose
+      >
+        <Typography.Paragraph type="secondary">
+          This becomes a real landing page on every public NFC template. It uses the user&apos;s
+          existing profile avatar, so only the introduction and modules need to be added here.
+        </Typography.Paragraph>
+        <Spin spinning={aboutLoading}>
+          <Form form={aboutForm} layout="vertical">
+            {hasReadAll && (
+              <Space align="end" style={{ display: "flex", marginBottom: 12 }}>
+                <Form.Item name="targetUserId" label="User" style={{ marginBottom: 0, minWidth: 260 }}>
+                  <AutoComplete
+                    options={userOptions}
+                    placeholder="Search user by name or email..."
+                    filterOption={(input, option) =>
+                      (option?.label as string)?.toLowerCase().includes(input.toLowerCase())
+                    }
+                    allowClear
+                  />
+                </Form.Item>
+                <Button
+                  onClick={() => loadAbout(aboutForm.getFieldValue("targetUserId") || undefined)}
+                >
+                  Load
+                </Button>
+              </Space>
+            )}
+
+            <Form.Item name="bio" label="Introduction">
+              <Input.TextArea
+                rows={3}
+                placeholder="A warm, confident introduction shown on the landing page"
+                showCount
+                maxLength={500}
+              />
+            </Form.Item>
+
+            <Form.List name="fields">
+              {(fieldList, { add, remove, move }) => (
+                <div>
+                  <div style={{ fontWeight: 600, marginBottom: 8 }}>Landing modules</div>
+                  {fieldList.map((field, index) => (
+                    <div
+                      key={field.key}
+                      style={{
+                        border: "1px solid #e5e9f2",
+                        borderRadius: 12,
+                        padding: 12,
+                        marginBottom: 10,
+                      }}
+                    >
+                      <Space wrap style={{ marginBottom: 8 }}>
+                        <Form.Item
+                          {...field}
+                          name={[field.name, "type"]}
+                          label="Module type"
+                          style={{ marginBottom: 0, minWidth: 130 }}
+                        >
+                          <Select options={landingTypeOptions} />
+                        </Form.Item>
+                        <Form.Item
+                          {...field}
+                          name={[field.name, "title"]}
+                          label="Title (optional)"
+                          style={{ marginBottom: 0, minWidth: 180 }}
+                        >
+                          <Input placeholder="e.g. My skills" />
+                        </Form.Item>
+                      </Space>
+
+                      <Form.Item
+                        {...field}
+                        name={[field.name, "value"]}
+                        label="Content"
+                        rules={[{ required: true, message: "Enter module content" }]}
+                        style={{ marginBottom: 8 }}
+                      >
+                        <Input.TextArea rows={2} placeholder="Write the module content..." />
+                      </Form.Item>
+
+                      <Form.Item
+                        {...field}
+                        name={[field.name, "url"]}
+                        label="Link URL (only used by Link modules)"
+                        style={{ marginBottom: 8 }}
+                      >
+                        <Input placeholder="https://..." />
+                      </Form.Item>
+
+                      <Space>
+                        <Button size="small" disabled={index === 0} onClick={() => move(field.name, field.name - 1)}>
+                          ↑ Move up
+                        </Button>
+                        <Button
+                          size="small"
+                          disabled={index === fieldList.length - 1}
+                          onClick={() => move(field.name, field.name + 1)}
+                        >
+                          ↓ Move down
+                        </Button>
+                        <Button size="small" danger icon={<DeleteOutlined />} onClick={() => remove(field.name)}>
+                          Remove
+                        </Button>
+                      </Space>
+                    </div>
+                  ))}
+                  <Button
+                    type="dashed"
+                    block
+                    icon={<PlusOutlined />}
+                    onClick={() => add({ type: "text", title: "", value: "", url: "" })}
+                  >
+                    Add module
+                  </Button>
+                </div>
+              )}
+            </Form.List>
+          </Form>
+        </Spin>
       </Modal>
 
       <Modal

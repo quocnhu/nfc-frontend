@@ -6,6 +6,7 @@ import type {
   Role,
   Permission,
   SharingContent,
+  About,
   Template,
   MyTemplates,
   History,
@@ -117,6 +118,26 @@ export const sharingApi = {
       "/sharing-content/public/user",
       { params: { userId } }
     ),
+};
+
+export const aboutApi = {
+  mine: (userId?: string) =>
+    api.get<ApiResponse<About | null>>("/about/me", {
+      params: userId ? { userId } : undefined,
+    }),
+  save: (data: {
+    bio?: string | null;
+    fields: {
+      title?: string | null;
+      value: string;
+      type?: string;
+      url?: string | null;
+      sortOrder?: number;
+    }[];
+    targetUserId?: string;
+  }) => api.post<ApiResponse<About>>("/about/me", data),
+  remove: (targetUserId?: string) =>
+    api.post<ApiResponse>("/about/me/delete", { targetUserId }),
 };
 
 export const templateApi = {
